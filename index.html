@@ -2,62 +2,83 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KADA POS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f3f6fa;font-family:Arial,sans-serif;color:#222}
-header{background:#0F4C81;color:white;padding:20px;font-size:23px;font-weight:bold}
-.container{max-width:480px;margin:35px auto;padding:20px}
-.card{background:white;padding:25px;border-radius:12px;box-shadow:0 3px 15px #0001}
-h2{color:#0F4C81;margin-top:0}
-input,button{width:100%;padding:13px;margin:8px 0;border-radius:7px;font-size:15px}
-input{border:1px solid #ccc}
-button{border:0;background:#0F4C81;color:white;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5}
-.hidden{display:none}
-.message{padding:12px;background:#eef4fa;border-radius:7px;margin-top:12px;white-space:pre-wrap}
-.business{padding:15px;background:#eef4fa;border-radius:8px;margin:10px 0}
-.logout{background:#777}
+body{margin:0;background:#f4f7fb;font-family:Arial,sans-serif;color:#222}
+.container{max-width:420px;margin:45px auto;padding:20px}
+.card{background:white;padding:28px;border-radius:14px;box-shadow:0 4px 20px #00000010}
+h1{color:#0F4C81;text-align:center;margin:0 0 8px}
+.subtitle{text-align:center;color:#777;margin-bottom:25px}
+label{display:block;font-size:14px;margin:14px 0 6px}
+input{width:100%;padding:13px;border:1px solid #ddd;border-radius:8px;font-size:15px}
+button{width:100%;padding:14px;border:0;border-radius:8px;background:#0F4C81;color:white;font-size:16px;font-weight:bold;margin-top:20px;cursor:pointer}
+button:disabled{opacity:.6}
+.switch{text-align:center;margin-top:20px;font-size:14px}
+.switch a{color:#0F4C81;cursor:pointer;font-weight:bold}
+.message{display:none;margin-top:15px;padding:12px;border-radius:8px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.success{display:block;background:#e7f7ed;color:#176b36}
+.error{display:block;background:#fdeaea;color:#a32020}
+#app{display:none}
 </style>
 </head>
-
 <body>
-<header>KADA POS</header>
 
 <div class="container">
+<div class="card">
 
-<div class="card" id="loginBox">
-<h2>Login Owner</h2>
-<p>Masuk menggunakan akun KADA yang sudah terdaftar.</p>
+<h1>KADA</h1>
+<div class="subtitle">Sistem Kasir dan Manajemen Usaha</div>
 
-<input id="email" type="email" placeholder="Email">
-<input id="password" type="password" placeholder="Password">
+<div id="registerForm">
+<h3>Daftar Pemilik Usaha</h3>
+
+<label>Nama Usaha</label>
+<input id="businessName" placeholder="Masukkan nama usaha">
+
+<label>Nama Pemilik</label>
+<input id="ownerName" placeholder="Masukkan nama pemilik">
+
+<label>Email</label>
+<input id="registerEmail" type="email" placeholder="Alamat email">
+
+<label>Password</label>
+<input id="registerPassword" type="password" placeholder="Minimal 6 karakter">
+
+<button id="registerButton" onclick="register()">DAFTAR</button>
+
+<div class="switch">
+Sudah punya akun? <a onclick="showLogin()">Login</a>
+</div>
+</div>
+
+<div id="loginForm" style="display:none">
+<h3>Login Pemilik</h3>
+
+<label>Email</label>
+<input id="loginEmail" type="email" placeholder="Alamat email">
+
+<label>Password</label>
+<input id="loginPassword" type="password" placeholder="Password">
 
 <button id="loginButton" onclick="login()">LOGIN</button>
-<div id="loginMessage" class="message hidden"></div>
+
+<div class="switch">
+Belum punya akun? <a onclick="showRegister()">Daftar</a>
+</div>
 </div>
 
-<div class="card hidden" id="dashboard">
-<h2>Dashboard Owner</h2>
-<p id="welcome"></p>
+<div id="message" class="message"></div>
 
-<h3>Data Usaha</h3>
-<div id="businessList">Memuat data...</div>
-
-<hr>
-<h3>Tambah Usaha</h3>
-<input id="businessName" placeholder="Nama usaha">
-<input id="ownerName" placeholder="Nama pemilik">
-<button onclick="createBusiness()">SIMPAN USAHA</button>
-
-<div id="dashboardMessage" class="message hidden"></div>
-
-<button class="logout" onclick="logout()">KELUAR</button>
+<div id="app">
+<h3 id="welcome"></h3>
+<p id="businessInfo"></p>
+<button onclick="logout()">LOGOUT</button>
 </div>
 
+</div>
 </div>
 
 <script>
@@ -69,135 +90,181 @@ const db = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-function message(id,text){
-  const el=document.getElementById(id);
-  el.textContent=text;
-  el.classList.remove("hidden");
+const $ = id => document.getElementById(id);
+
+function showMessage(text, type="success"){
+  $("message").className = "message " + type;
+  $("message").textContent = text;
+}
+
+function hideMessage(){
+  $("message").className = "message";
+  $("message").textContent = "";
+}
+
+function showLogin(){
+  hideMessage();
+  $("registerForm").style.display = "none";
+  $("loginForm").style.display = "block";
+}
+
+function showRegister(){
+  hideMessage();
+  $("loginForm").style.display = "none";
+  $("registerForm").style.display = "block";
+}
+
+async function register(){
+  const businessName = $("businessName").value.trim();
+  const ownerName = $("ownerName").value.trim();
+  const email = $("registerEmail").value.trim();
+  const password = $("registerPassword").value;
+
+  if(!businessName || !ownerName || !email || !password){
+    return showMessage("Semua kolom wajib diisi.", "error");
+  }
+
+  if(password.length < 6){
+    return showMessage("Password minimal 6 karakter.", "error");
+  }
+
+  $("registerButton").disabled = true;
+  $("registerButton").textContent = "MEMPROSES...";
+  hideMessage();
+
+  try{
+    const {data, error} = await db.auth.signUp({
+      email,
+      password,
+      options:{
+        emailRedirectTo: window.location.origin + window.location.pathname
+      }
+    });
+
+    if(error) throw error;
+
+    localStorage.setItem("kada_pending_business", JSON.stringify({
+      businessName,
+      ownerName
+    }));
+
+    if(data.session){
+      await createBusiness(data.user);
+      showMessage("Pendaftaran berhasil.");
+    }else{
+      showMessage(
+        "Pendaftaran berhasil. Silakan konfirmasi email, kemudian login menggunakan akun tersebut."
+      );
+    }
+
+  }catch(error){
+    showMessage("PENDAFTARAN GAGAL: " + error.message, "error");
+  }finally{
+    $("registerButton").disabled = false;
+    $("registerButton").textContent = "DAFTAR";
+  }
 }
 
 async function login(){
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-  const button=document.getElementById("loginButton");
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
 
   if(!email || !password){
-    message("loginMessage","Masukkan email dan password.");
+    return showMessage("Masukkan email dan password.", "error");
+  }
+
+  $("loginButton").disabled = true;
+  $("loginButton").textContent = "MEMPROSES...";
+  hideMessage();
+
+  try{
+    const {data, error} = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if(error) throw error;
+
+    await createBusiness(data.user);
+    await showDashboard(data.user);
+
+  }catch(error){
+    showMessage("LOGIN GAGAL: " + error.message, "error");
+  }finally{
+    $("loginButton").disabled = false;
+    $("loginButton").textContent = "LOGIN";
+  }
+}
+
+async function createBusiness(user){
+  const pending = localStorage.getItem("kada_pending_business");
+
+  if(!pending) return;
+
+  const details = JSON.parse(pending);
+
+  const {data: existing, error: checkError} = await db
+    .from("businesses")
+    .select("id")
+    .eq("created_by", user.id)
+    .limit(1);
+
+  if(checkError) throw checkError;
+
+  if(existing && existing.length > 0){
+    localStorage.removeItem("kada_pending_business");
     return;
   }
 
-  button.disabled=true;
-  button.textContent="MEMERIKSA...";
+  const {error} = await db
+    .from("businesses")
+    .insert({
+      business_name: details.businessName,
+      owner_name: details.ownerName,
+      created_by: user.id
+    });
 
-  const {data,error}=await db.auth.signInWithPassword({
-    email,password
-  });
+  if(error) throw error;
 
-  button.disabled=false;
-  button.textContent="LOGIN";
-
-  if(error){
-    message("loginMessage","Login gagal: "+error.message);
-    return;
-  }
-
-  await showDashboard(data.user);
+  localStorage.removeItem("kada_pending_business");
 }
 
 async function showDashboard(user){
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-  document.getElementById("welcome").textContent=
-    "Selamat datang, "+user.email;
-
-  await loadBusinesses(user);
-}
-
-async function loadBusinesses(user){
-  const list=document.getElementById("businessList");
-  list.textContent="Memuat data usaha...";
-
-  const {data,error}=await db
+  const {data, error} = await db
     .from("businesses")
-    .select("*")
-    .eq("created_by",user.id);
+    .select("business_name, owner_name")
+    .eq("created_by", user.id)
+    .limit(1)
+    .maybeSingle();
 
-  if(error){
-    list.textContent="Gagal memuat usaha: "+error.message;
-    return;
-  }
+  if(error) throw error;
 
-  if(!data || data.length===0){
-    list.textContent="Belum ada data usaha. Silakan isi formulir Tambah Usaha.";
-    return;
-  }
+  $("registerForm").style.display = "none";
+  $("loginForm").style.display = "none";
+  $("message").className = "message";
+  $("app").style.display = "block";
 
-  list.innerHTML="";
-
-  data.forEach(item=>{
-    const div=document.createElement("div");
-    div.className="business";
-
-    const title=document.createElement("strong");
-    title.textContent=item.business_name;
-
-    const owner=document.createElement("p");
-    owner.textContent="Pemilik: "+(item.owner_name || "-");
-
-    div.appendChild(title);
-    div.appendChild(owner);
-    list.appendChild(div);
-  });
-}
-
-async function createBusiness(){
-  const {data:{user}}=await db.auth.getUser();
-
-  if(!user){
-    message("dashboardMessage","Sesi login berakhir. Silakan login kembali.");
-    return;
-  }
-
-  const businessName=document.getElementById("businessName").value.trim();
-  const ownerName=document.getElementById("ownerName").value.trim();
-
-  if(!businessName || !ownerName){
-    message("dashboardMessage","Isi nama usaha dan nama pemilik.");
-    return;
-  }
-
-  const {error}=await db
-    .from("businesses")
-    .insert({
-      business_name:businessName,
-      owner_name:ownerName,
-      created_by:user.id
-    });
-
-  if(error){
-    message("dashboardMessage","Gagal menyimpan: "+error.message);
-    return;
-  }
-
-  document.getElementById("businessName").value="";
-  document.getElementById("ownerName").value="";
-
-  message("dashboardMessage","Usaha berhasil disimpan.");
-  await loadBusinesses(user);
+  $("welcome").textContent = "Selamat datang, " + (data?.owner_name || user.email);
+  $("businessInfo").textContent = data
+    ? "Usaha: " + data.business_name
+    : "Akun berhasil masuk. Data usaha belum tersedia.";
 }
 
 async function logout(){
   await db.auth.signOut();
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("loginBox").classList.remove("hidden");
-  document.getElementById("password").value="";
+  location.reload();
 }
 
-db.auth.getSession().then(({data})=>{
-  if(data.session){
-    showDashboard(data.session.user);
+db.auth.onAuthStateChange(async (event, session) => {
+  if(event === "SIGNED_IN" && session){
+    try{
+      await createBusiness(session.user);
+      await showDashboard(session.user);
+    }catch(error){
+      showMessage("GAGAL MEMUAT DATA: " + error.message, "error");
+    }
   }
 });
 </script>
-
 </body>
 </html>
