@@ -5,165 +5,106 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KADA POS</title>
 <style>
-  body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:16px;color:#111}
-  .box{max-width:420px;margin:24px auto;background:#fff;padding:24px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-  h1{margin:0 0 4px;color:#b45309}
-  p.sub{margin:0 0 16px;color:#555}
-  label{display:block;margin:12px 0 4px;font-weight:bold}
-  input{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
-  button{width:100%;padding:14px;margin-top:16px;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#b45309;color:#fff}
-  button.abu{background:#e5e7eb;color:#111}
-  .tabs{display:flex;gap:8px;margin-bottom:8px}
-  .tabs button{margin-top:0}
-  #pesan{margin-top:16px;padding:12px;border-radius:8px;display:none;font-size:15px}
-  .err{background:#fee2e2;color:#991b1b}
-  .ok{background:#dcfce7;color:#166534}
-  .hide{display:none}
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:16px}
+.box{max-width:420px;margin:24px auto;background:#fff;padding:24px;border-radius:12px}
+h1{margin:0;color:#b45309}
+label{display:block;margin:12px 0 4px;font-weight:bold}
+input{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+button{width:100%;padding:14px;margin-top:14px;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#b45309;color:#fff}
+button.abu{background:#e5e7eb;color:#111}
+#pesan{margin-top:16px;padding:12px;border-radius:8px;display:none}
+.err{background:#fee2e2;color:#991b1b}
+.ok{background:#dcfce7;color:#166534}
+.hide{display:none}
 </style>
 </head>
 <body>
 <div class="box">
-  <h1>KADA POS</h1>
-  <p class="sub">Aplikasi kasir untuk usaha Anda</p>
-
-  <div id="auth">
-    <div class="tabs">
-      <button class="abu" id="tabDaftar" type="button">Daftar</button>
-      <button class="abu" id="tabMasuk" type="button">Masuk</button>
-    </div>
-
-    <div id="formDaftar">
-      <label>Nama usaha</label>
-      <input id="dNamaUsaha" type="text" placeholder="Contoh: Toko Maju">
-      <label>Nama pemilik</label>
-      <input id="dNamaPemilik" type="text" placeholder="Nama Anda">
-      <label>Email</label>
-      <input id="dEmail" type="email" placeholder="nama@email.com">
-      <label>Kata sandi (minimal 6 huruf)</label>
-      <input id="dSandi" type="password">
-      <button id="btnDaftar" type="button">DAFTAR</button>
-    </div>
-
-    <div id="formMasuk" class="hide">
-      <label>Email</label>
-      <input id="mEmail" type="email" placeholder="nama@email.com">
-      <label>Kata sandi</label>
-      <input id="mSandi" type="password">
-      <button id="btnMasuk" type="button">MASUK</button>
-    </div>
-  </div>
-
-  <div id="dashboard" class="hide">
-    <h2 id="dNama">Dashboard</h2>
-    <p id="dPemilik"></p>
-    <p>Login berhasil. Halaman kasir akan dibuat di langkah berikutnya.</p>
-    <button id="btnKeluar" class="abu" type="button">KELUAR</button>
-  </div>
-
-  <div id="pesan"></div>
+<h1>KADA POS</h1>
+<div id="auth">
+<button class="abu" id="tabD" type="button">Daftar</button>
+<button class="abu" id="tabM" type="button">Masuk</button>
+<div id="fD">
+<label>Nama usaha</label><input id="dU">
+<label>Nama pemilik</label><input id="dP">
+<label>Email</label><input id="dE" type="email">
+<label>Kata sandi (min. 6 huruf)</label><input id="dS" type="password">
+<button id="bD" type="button">DAFTAR</button>
 </div>
-
+<div id="fM" class="hide">
+<label>Email</label><input id="mE" type="email">
+<label>Kata sandi</label><input id="mS" type="password">
+<button id="bM" type="button">MASUK</button>
+</div>
+</div>
+<div id="dash" class="hide">
+<h2 id="dN"></h2>
+<p id="dO"></p>
+<p>Login berhasil.</p>
+<button class="abu" id="bK" type="button">KELUAR</button>
+</div>
+<div id="pesan"></div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-  var SUPABASE_URL = "https://hcxtovmisizvefeyefai.supabase.co";
-  var SUPABASE_KEY = "sb_publishable_JH4d_oOnrgbcXXBTYHdHjw_YO-jlVXU";
-  var SITE_URL = "https://kadacashier.github.io/KADA-KASIR/";
-
-  var db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-  function el(id){ return document.getElementById(id); }
-
-  function pesan(teks, ok){
-    var p = el("pesan");
-    p.textContent = teks;
-    p.className = ok ? "ok" : "err";
-    p.style.display = "block";
-  }
-  function bersihPesan(){ el("pesan").style.display = "none"; }
-
-  function tampilTab(nama){
-    bersihPesan();
-    el("formDaftar").className = nama === "daftar" ? "" : "hide";
-    el("formMasuk").className = nama === "masuk" ? "" : "hide";
-  }
-
-  async function daftar(){
-    bersihPesan();
-    var namaUsaha = el("dNamaUsaha").value.trim();
-    var namaPemilik = el("dNamaPemilik").value.trim();
-    var email = el("dEmail").value.trim();
-    var sandi = el("dSandi").value;
-
-    if(!namaUsaha || !namaPemilik || !email || !sandi){
-      pesan("Semua kolom harus diisi.", false); return;
-    }
-    if(sandi.length < 6){
-      pesan("Kata sandi minimal 6 huruf.", false); return;
-    }
-
-    el("btnDaftar").disabled = true;
-    try{
-      var r = await db.auth.signUp({
-        email: email,
-        password: sandi,
-        options: {
-          emailRedirectTo: SITE_URL,
-          data: { business_name: namaUsaha, owner_name: namaPemilik }
-        }
-      });
-      if(r.error){ pesan("Gagal daftar: " + r.error.message, false); }
-      else if(r.data.user && r.data.user.identities && r.data.user.identities.length === 0){
-        pesan("Email ini sudah terdaftar. Silakan klik Masuk.", false);
-      } else {
-        pesan("Berhasil! Buka email Anda dan klik tautan verifikasi. Setelah itu kembali ke sini dan klik Masuk.", true);
-      }
-    }catch(e){
-      pesan("Terjadi masalah: " + e.message, false);
-    }
-    el("btnDaftar").disabled = false;
-  }
-
-  async function masuk(){
-    bersihPesan();
-    var email = el("mEmail").value.trim();
-    var sandi = el("mSandi").value;
-    if(!email || !sandi){ pesan("Isi email dan kata sandi.", false); return; }
-
-    el("btnMasuk").disabled = true;
-    try{
-      var r = await db.auth.signInWithPassword({ email: email, password: sandi });
-      if(r.error){
-        pesan("Gagal masuk: " + r.error.message, false);
-      } else {
-        await tampilDashboard(r.data.user);
-      }
-    }catch(e){
-      pesan("Terjadi masalah: " + e.message, false);
-    }
-    el("btnMasuk").disabled = false;
-  }
-
-  async function tampilDashboard(user){
-    var meta = user.user_metadata || {};
-    var namaUsaha = meta.business_name || "Usaha saya";
-    var namaPemilik = meta.owner_name || "";
-
-    el("auth").className = "hide";
-    el("dashboard").className = "";
-    el("dNama").textContent = namaUsaha;
-    el("dPemilik").textContent = "Pemilik: " + namaPemilik;
-
-    try{
-      var cek = await db.from("businesses").select("id").eq("created_by", user.id).limit(1);
-      if(cek.error){
-        pesan("Login berhasil, tetapi data usaha belum bisa dibaca: " + cek.error.message, false);
-        return;
-      }
-      if(!cek.data || cek.data.length === 0){
-        var ins = await db.from("businesses").insert({
-          business_name: namaUsaha,
-          owner_name: namaPemilik,
-          created_by: user.id
-        });
-        if(ins.error){
-          pesan("Login
+var URLS="https://hcxtovmisizvefeyefai.supabase.co";
+var KEY="sb_publishable_JH4d_oOnrgbcXXBTYHdHjw_YO-jlVXU";
+var SITE="https://kadacashier.github.io/KADA-KASIR/";
+var db=window.supabase.createClient(URLS,KEY);
+function $(i){return document.getElementById(i);}
+function msg(t,ok){var p=$("pesan");p.textContent=t;p.className=ok?"ok":"err";p.style.display="block";}
+function tab(n){$("pesan").style.display="none";$("fD").className=n=="d"?"":"hide";$("fM").className=n=="m"?"":"hide";}
+async function daftar(){
+var u=$("dU").value.trim(),p=$("dP").value.trim(),e=$("dE").value.trim(),s=$("dS").value;
+if(!u||!p||!e||!s){msg("Semua kolom harus diisi.");return;}
+if(s.length<6){msg("Kata sandi minimal 6 huruf.");return;}
+$("bD").disabled=true;
+try{
+var r=await db.auth.signUp({email:e,password:s,options:{emailRedirectTo:SITE,data:{business_name:u,owner_name:p}}});
+if(r.error){msg("Gagal daftar: "+r.error.message);}
+else if(r.data.user&&r.data.user.identities&&r.data.user.identities.length==0){msg("Email sudah terdaftar. Klik Masuk.");}
+else{msg("Berhasil! Buka email Anda, klik tautan verifikasi, lalu kembali ke sini dan klik Masuk.",true);}
+}catch(x){msg("Masalah: "+x.message);}
+$("bD").disabled=false;
+}
+async function masuk(){
+var e=$("mE").value.trim(),s=$("mS").value;
+if(!e||!s){msg("Isi email dan kata sandi.");return;}
+$("bM").disabled=true;
+try{
+var r=await db.auth.signInWithPassword({email:e,password:s});
+if(r.error){msg("Gagal masuk: "+r.error.message);}
+else{await dashboard(r.data.user);}
+}catch(x){msg("Masalah: "+x.message);}
+$("bM").disabled=false;
+}
+async function dashboard(user){
+var m=user.user_metadata||{};
+var u=m.business_name||"Usaha saya",p=m.owner_name||"";
+$("auth").className="hide";$("dash").className="";
+$("dN").textContent=u;$("dO").textContent="Pemilik: "+p;
+try{
+var c=await db.from("businesses").select("id").eq("created_by",user.id).limit(1);
+if(c.error){msg("Data usaha belum terbaca: "+c.error.message);return;}
+if(!c.data||c.data.length==0){
+var i=await db.from("businesses").insert({business_name:u,owner_name:p,created_by:user.id});
+if(i.error){msg("Data usaha belum tersimpan: "+i.error.message);return;}
+}
+$("pesan").style.display="none";
+}catch(x){msg("Masalah: "+x.message);}
+}
+async function keluar(){
+await db.auth.signOut();
+$("dash").className="hide";$("auth").className="";tab("m");
+}
+$("tabD").onclick=function(){tab("d");};
+$("tabM").onclick=function(){tab("m");};
+$("bD").onclick=daftar;
+$("bM").onclick=masuk;
+$("bK").onclick=keluar;
+db.auth.getSession().then(function(r){
+if(r.data&&r.data.session){dashboard(r.data.session.user);}
+});
+</script>
+</body>
+</html>
