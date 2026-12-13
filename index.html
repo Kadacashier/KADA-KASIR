@@ -12,13 +12,11 @@ label{display:block;margin:12px 0 4px;font-weight:bold}
 input{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
 button{width:100%;padding:14px;margin-top:14px;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#b45309;color:#fff}
 button.abu{background:#e5e7eb;color:#111}
-button.kecil{width:auto;margin:0;padding:8px 14px}
 #pesan{margin-top:16px;padding:12px;border-radius:8px;display:none}
 .err{background:#fee2e2;color:#991b1b}
 .ok{background:#dcfce7;color:#166534}
 .hide{display:none}
-.item{padding:10px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.total{font-size:20px;font-weight:bold;margin-top:12px}
+.item{padding:10px 0;border-bottom:1px solid #eee}
 </style>
 </head>
 <body>
@@ -43,25 +41,13 @@ button.kecil{width:auto;margin:0;padding:8px 14px}
 <div id="dash" class="hide">
 <h2 id="dN"></h2>
 <p id="dO"></p>
-<div id="bukaSesi">
-<p>Kasir belum dibuka.</p>
-<label>Uang awal di laci (angka)</label><input id="uA" type="number" inputmode="numeric">
-<button id="bBuka" type="button">BUKA KASIR</button>
-</div>
-<div id="kasir" class="hide">
-<h3>Kasir</h3>
-<div id="barang"></div>
-<h3>Keranjang</h3>
-<div id="keranjang">Kosong.</div>
-<div class="total" id="total">Total: Rp 0</div>
-<button id="bBayar" type="button">SIMPAN PENJUALAN</button>
-<button class="abu" id="bTutup" type="button">TUTUP KASIR</button>
-</div>
 <h3>Tambah produk</h3>
 <label>Nama barang</label><input id="pN">
 <label>Harga jual (angka)</label><input id="pH" type="number" inputmode="numeric">
 <label>Stok</label><input id="pS" type="number" inputmode="numeric">
 <button id="bP" type="button">TAMBAH PRODUK</button>
+<h3>Daftar produk</h3>
+<div id="daftar"></div>
 <button class="abu" id="bK" type="button">KELUAR</button>
 </div>
 <div id="pesan"></div>
@@ -72,7 +58,86 @@ var URLS="https://hcxtovmisizvefeyefai.supabase.co";
 var KEY="sb_publishable_JH4d_oOnrgbcXXBTYHdHjw_YO-jlVXU";
 var SITE="https://kadacashier.github.io/KADA-KASIR/";
 var db=window.supabase.createClient(URLS,KEY);
-var BID=null,UID=null,SID=null,PROD=[],KER={};
+var BID=null;
 function $(i){return document.getElementById(i);}
 function msg(t,ok){var p=$("pesan");p.textContent=t;p.className=ok?"ok":"err";p.style.display="block";}
 function tab(n){$("pesan").style.display="none";$("fD").className=n=="d"?"":"hide";$("fM").className=n=="m"?"":"hide";}
+async function daftar(){
+var u=$("dU").value.trim(),p=$("dP").value.trim(),e=$("dE").value.trim(),s=$("dS").value;
+if(!u||!p||!e||!s){msg("Semua kolom harus diisi.");return;}
+if(s.length<6){msg("Kata sandi minimal 6 huruf.");return;}
+$("bD").disabled=true;
+try{
+var r=await db.auth.signUp({email:e,password:s,options:{emailRedirectTo:SITE,data:{business_name:u,owner_name:p}}});
+if(r.error){msg("Gagal daftar: "+r.error.message);}
+else if(r.data.user&&r.data.user.identities&&r.data.user.identities.length==0){msg("Email sudah terdaftar. Klik Masuk.");}
+else{msg("Berhasil! Silakan klik Masuk.",true);}
+}catch(x){msg("Masalah: "+x.message);}
+$("bD").disabled=false;
+}
+async function masuk(){
+var e=$("mE").value.trim(),s=$("mS").value;
+if(!e||!s){msg("Isi email dan kata sandi.");return;}
+$("bM").disabled=true;
+try{
+var r=await db.auth.signInWithPassword({email:e,password:s});
+if(r.error){msg("Gagal masuk: "+r.error.message);}
+else{await dashboard(r.data.user);}
+}catch(x){msg("Masalah: "+x.message);}
+$("bM").disabled=false;
+}
+async function dashboard(user){
+var m=user.user_metadata||{};
+var u=m.business_name||"Usaha saya",p=m.owner_name||"";
+$("auth").className="hide";$("dash").className="";
+$("dN").textContent=u;$("dO").textContent="Pemilik: "+p;
+try{
+var c=await db.from("businesses").select("id").eq("created_by",user.id).limit(1);
+if(c.error){msg("Data usaha belum terbaca: "+c.error.message);return;}
+if(!c.data||c.data.length==0){
+var i=await db.from("businesses").insert({business_name:u,owner_name:p,created_by:user.id}).select("id").single();
+if(i.error){msg("Data usaha belum tersimpan: "+i.error.message);return;}
+BID=i.data.id;
+}else{BID=c.data[0].id;}
+$("pesan").style.display="none";
+await muat();
+}catch(x){msg("Masalah: "+x.message);}
+}
+async function muat(){
+var d=$("daftar");
+var r=await db.from("products").select("item_name,selling_price,stock_quantity").eq("business_id",BID).order("created_at",{ascending:false});
+if(r.error){msg("Produk belum terbaca: "+r.error.message);return;}
+d.textContent="";
+if(!r.data.length){d.textContent="Belum ada produk.";return;}
+r.data.forEach(function(x){
+var q=document.createElement("div");q.className="item";
+q.textContent=x.item_name+" - Rp "+x.selling_price+" - stok "+x.stock_quantity;
+d.appendChild(q);
+});
+}
+async function tambah(){
+var n=$("pN").value.trim(),h=parseInt($("pH").value),s=parseInt($("pS").value);
+if(!n||isNaN(h)){msg("Isi nama barang dan harga jual.");return;}
+if(isNaN(s)){s=0;}
+$("bP").disabled=true;
+var r=await db.from("products").insert({business_id:BID,item_name:n,selling_price:h,stock_quantity:s});
+if(r.error){msg("Gagal tambah produk: "+r.error.message);}
+else{$("pN").value="";$("pH").value="";$("pS").value="";msg("Produk tersimpan.",true);await muat();}
+$("bP").disabled=false;
+}
+async function keluar(){
+await db.auth.signOut();
+$("dash").className="hide";$("auth").className="";tab("m");
+}
+$("tabD").onclick=function(){tab("d");};
+$("tabM").onclick=function(){tab("m");};
+$("bD").onclick=daftar;
+$("bM").onclick=masuk;
+$("bP").onclick=tambah;
+$("bK").onclick=keluar;
+db.auth.getSession().then(function(r){
+if(r.data&&r.data.session){dashboard(r.data.session.user);}
+});
+</script>
+</body>
+</html>
