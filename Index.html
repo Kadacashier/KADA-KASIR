@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aplikasi Kasir</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f5f7;
+  margin: 0;
+  padding: 20px;
+}
+.container {
+  max-width: 600px;
+  margin: auto;
+}
+h1 { color: #222; }
+.card {
+  background: white;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+}
+button {
+  background: #198754;
+  color: white;
+  border: 0;
+  padding: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+input {
+  padding: 10px;
+  width: 90%;
+  margin: 6px 0;
+}
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🛒 Kasir Saya</h1>
+
+<div class="card">
+<h3>Tambah Produk</h3>
+<input id="nama" placeholder="Nama produk">
+<input id="harga" type="number" placeholder="Harga produk">
+<button onclick="tambahProduk()">Tambah Produk</button>
+</div>
+
+<div class="card">
+<h3>Daftar Produk</h3>
+<div id="produk"></div>
+</div>
+
+<div class="card">
+<h3>Keranjang</h3>
+<div id="keranjang"></div>
+<h3>Total: <span id="total">Rp0</span></h3>
+<input id="bayar" type="number" placeholder="Uang pembayaran">
+<button onclick="hitung()">Hitung Kembalian</button>
+<h3 id="kembalian"></h3>
+</div>
+</div>
+
+<script>
+let produk = [];
+let keranjang = [];
+
+function rupiah(angka) {
+ return "Rp" + angka.toLocaleString("id-ID");
+}
+
+function tambahProduk() {
+ let nama = document.getElementById("nama").value.trim();
+ let harga = Number(document.getElementById("harga").value);
+
+ if (!nama || harga <= 0) {
+  alert("Isi nama dan harga produk!");
+  return;
+ }
+
+ produk.push({nama, harga});
+ document.getElementById("nama").value = "";
+ document.getElementById("harga").value = "";
+ tampilProduk();
+}
+
+function tampilProduk() {
+ document.getElementById("produk").innerHTML = produk.map((p,i) =>
+ `<div class="item">
+ <span>${p.nama} - ${rupiah(p.harga)}</span>
+ <button onclick="tambahKeranjang(${i})">Tambah</button>
+ </div>`).join("");
+}
+
+function tambahKeranjang(i) {
+ keranjang.push(produk[i]);
+ tampilKeranjang();
+}
+
+function tampilKeranjang() {
+ let total = keranjang.reduce((sum,p) => sum + p.harga, 0);
+ document.getElementById("keranjang").innerHTML =
+ keranjang.map(p => `<div>${p.nama} - ${rupiah(p.harga)}</div>`).join("");
+ document.getElementById("total").textContent = rupiah(total);
+}
+
+function hitung() {
+ let total = keranjang.reduce((sum,p) => sum + p.harga, 0);
+ let bayar = Number(document.getElementById("bayar").value);
+
+ if (bayar < total) {
+  alert("Uang pembayaran kurang!");
+  return;
+ }
+
+ document.getElementById("kembalian").textContent =
+ "Kembalian: " + rupiah(bayar-total);
+}
+</script>
+</body>
+</html>
