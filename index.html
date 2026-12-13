@@ -1,4 +1,266 @@
+<!
 <!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KADA POS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><
+/script>
+<script>
+if(!window.supabase){
+  document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+}
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;font-family:Arial,sans-serif;color:#222}
+.container{max-width:420px;margin:45px auto;padding:20px}
+.card{background:white;padding:28px;border-radius:14px;box-shadow:0 4px 20px #00000010}
+h1{color:#0F4C81;text-align:center;margin:0 0 8px}
+.subtitle{text-align:center;color:#777;margin-bottom:25px}
+label{display:block;font-size:14px;margin:14px 0 6px}
+input{width:100%;padding:13px;border:1px solid #ddd;border-radius:8px;font-size:16px}
+button{width:100%;padding:14px;border:0;border-radius:8px;background:#0F4C81;color:white;font-size:16px;font-weight:bold;margin-top:20px;cursor:pointer}
+button:disabled{opacity:.6}
+.switch{text-align:center;margin-top:20px;font-size:14px}
+.switch a{color:#0F4C81;cursor:pointer;font-weight:bold}
+.message{display:none;margin-top:15px;padding:12px;border-radius:8px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.message.success{display:block;background:#e7f7ed;color:#176b36}
+.message.error{display:block;background:#fdeaea;color:#a32020}
+#app{display:none}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card">
+<h1>KADA</h1>
+<div class="subtitle">Sistem Kasir dan Manajemen Usaha</div>
+
+<div id="registerForm">
+<h3>Daftar Pemilik Usaha</h3>
+<label>Nama Usaha</label>
+<input id="businessName" placeholder="Masukkan nama usaha">
+<label>Nama Pemilik</label>
+<input id="ownerName" placeholder="Masukkan nama pemilik">
+<label>Email</label>
+<input id="registerEmail" type="email" placeholder="Alamat email">
+<label>Password</label>
+<input id="registerPassword" type="password" placeholder="Minimal 6 karakter">
+<button id="registerButton" type="button" onclick="register()">DAFTAR</button>
+<div class="switch">Sudah punya akun? <a onclick="showLogin()">Login</a></div>
+</div>
+
+<div id="loginForm" style="display:none">
+<h3>Login Pemilik</h3>
+<label>Email</label>
+<input id="loginEmail" type="email" placeholder="Alamat email">
+<label>Password</label>
+<input id="loginPassword" type="password" placeholder="Password">
+<button id="loginButton" type="button" onclick="login()">LOGIN</button>
+<div class="switch">Belum punya akun? <a onclick="showRegister()">Daftar</a></div>
+</div>
+
+<div id="message" class="message"></div>
+
+<div id="app">
+<h3 id="welcome"></h3>
+<p id="businessInfo"></p>
+<button type="button" onclick="logout()">LOGOUT</button>
+</div>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const PAGE_URL = window.location.origin + window.location.pathname;
+
+function showMessage(text, type){
+  $("message").className = "message " + (type || "success");
+  $("message").textContent = text;
+}
+function hideMessage(){
+  $("message").className = "message";
+  $("message").textContent = "";
+}
+function showLogin(){
+  hideMessage();
+  $("registerForm").style.display = "none";
+  $("loginForm").style.display = "block";
+}
+function showRegister(){
+  hideMessage();
+  $("loginForm").style.display = "none";
+  $("registerForm").style.display = "block";
+}
+
+// Tampilkan error JavaScript di layar supaya kelihatan
+window.addEventListener("error", function(e){
+  showMessage("ERROR: " + e.message, "error");
+});
+window.addEventListener("unhandledrejection", function(e){
+  showMessage("ERROR: " + (e.reason && e.reason.message ? e.reason.message : e.reason), "error");
+});
+
+const SUPABASE_URL = "https://hcxtovmisizvefeyefai.supabase.co";
+const SUPABASE_KEY = "sb_publishable_JH4d_oOnrgbcXXBTYHdHjw_YO-jlVXU";
+
+let db = null;
+if(window.supabase){
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+}else{
+  showMessage("Library Supabase gagal dimuat. Cek koneksi internet, matikan pemblokir iklan/VPN, lalu refresh.", "error");
+}
+
+async function register(){
+  if(!db) return showMessage("Library Supabase belum termuat. Refresh halaman.", "error");
+
+  const businessName = $("businessName").value.trim();
+  const ownerName = $("ownerName").value.trim();
+  const email = $("registerEmail").value.trim();
+  const password = $("registerPassword").value;
+
+  if(!businessName || !ownerName || !email || !password){
+    return showMessage("Semua kolom wajib diisi.", "error");
+  }
+  if(password.length < 6){
+    return showMessage("Password minimal 6 karakter.", "error");
+  }
+
+  $("registerButton").disabled = true;
+  $("registerButton").textContent = "MEMPROSES...";
+  hideMessage();
+
+  try{
+    const {data, error} = await db.auth.signUp({
+      email, password,
+      options:{
+        emailRedirectTo: PAGE_URL,
+        data: { business_name: businessName, owner_name: ownerName }
+      }
+    });
+    if(error) throw error;
+
+    localStorage.setItem("kada_pending_business", JSON.stringify({businessName, ownerName}));
+
+    if(data.session){
+      showMessage("Pendaftaran berhasil.");
+    }else{
+      showMessage("Pendaftaran berhasil. Cek email kamu (termasuk folder Spam), klik link konfirmasi, lalu login.");
+    }
+  }catch(error){
+    showMessage("PENDAFTARAN GAGAL: " + error.message, "error");
+  }finally{
+    $("registerButton").disabled = false;
+    $("registerButton").textContent = "DAFTAR";
+  }
+}
+
+async function login(){
+  if(!db) return showMessage("Library Supabase belum termuat. Refresh halaman.", "error");
+
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
+  if(!email || !password){
+    return showMessage("Masukkan email dan password.", "error");
+  }
+
+  $("loginButton").disabled = true;
+  $("loginButton").textContent = "MEMPROSES...";
+  hideMessage();
+
+  try{
+    const {error} = await db.auth.signInWithPassword({email, password});
+    if(error) throw error;
+  }catch(error){
+    showMessage("LOGIN GAGAL: " + error.message, "error");
+  }finally{
+    $("loginButton").disabled = false;
+    $("loginButton").textContent = "LOGIN";
+  }
+}
+
+async function createBusiness(user){
+  const meta = user.user_metadata || {};
+  let businessName = meta.business_name;
+  let ownerName = meta.owner_name;
+  if(!businessName){
+    const pending = localStorage.getItem("kada_pending_business");
+    if(pending){
+      const d = JSON.parse(pending);
+      businessName = d.businessName;
+      ownerName = d.ownerName;
+    }
+  }
+  if(!businessName) return;
+
+  const {data: existing, error: checkError} = await db
+    .from("businesses").select("id").eq("created_by", user.id).limit(1);
+  if(checkError) throw checkError;
+
+  if(!existing || existing.length === 0){
+    const {error} = await db.from("businesses").insert({
+      business_name: businessName,
+      owner_name: ownerName,
+      created_by: user.id
+Tampilkan kutipan teks
+display = "none";
+  $("loginForm").style.display = "none";
+  hideMessage();
+  $("app").style.display = "block";
+  $("welcome").textContent = "Selamat datang, " + (data?.owner_name || user.email);
+  $("businessInfo").textContent = data
+    ? "Usaha: " + data.business_name
+    : "Akun berhasil masuk. Data usaha belum tersedia.";
+}
+
+async function logout(){
+  await db.auth.signOut();
+  window.location.href = PAGE_URL;
+}
+
+let handling = false;
+if(db){
+  db.auth.onAuthStateChange((event, session) => {
+    if(event === "SIGNED_OUT"){
+      $("app").style.display = "none";
+      showLogin();
+      return;
+    }
+    if(session && (event === "SIGNED_IN" || event === "INITIAL_SESSION") && !handling){
+      handling = true;
+      setTimeout(async () => {
+        try{
+          await createBusiness(session.user);
+          await showDashboard(session.user);
+          if(window.location.hash || window.location.search){
+            history.replaceState(null, "", PAGE_URL);
+          }
+        }catch(error){
+          showMessage("GAGAL MEMUAT DATA: " + error.message, "error");
+        }finally{
+          handling = false;
+        }
+      }, 0);
+    }
+  });
+}
+
+(function checkUrlError(){
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const desc = params.get("error_description");
+  if(desc){
+    showLogin();
+    showMessage("Verifikasi gagal: " + desc.replace(/\+/g, " ") + ". Silakan daftar ulang atau login.", "error");
+    history.replaceState(null, "", PAGE_URL);
+  }
+})();
+</script>
+</body>
+</html>
+
+Tampilkan kutipan teks
+ html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
