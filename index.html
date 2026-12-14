@@ -107,18 +107,25 @@ $("bM").disabled=false;
 }
 async function dashboard(user){
 var m=user.user_metadata||{};
-var u=m.business_name||"Usaha saya",p=m.owner_name||"";
 $("auth").className="hide";$("dash").className="";
-$("dN").textContent=u;$("dO").textContent="Pemilik: "+p;
 hal("k");
 try{
-var c=await db.from("businesses").select("id").eq("created_by",user.id).limit(1);
+var c=await db.from("businesses").select("id,business_name,owner_name,created_by");
 if(c.error){msg("Data usaha belum terbaca: "+c.error.message);return;}
-if(!c.data||c.data.length==0){
-var i=await db.from("businesses").insert({business_name:u,owner_name:p,created_by:user.id}).select("id").single();
+var b=c.data.filter(function(x){return x.created_by==user.id;})[0];
+var staf=false;
+if(!b&&c.data.length){b=c.data[0];staf=true;}
+if(!b){
+var nu=m.business_name||"Usaha saya",no=m.owner_name||"";
+var i=await db.from("businesses").insert({business_name:nu,owner_name:no,created_by:user.id}).select("id").single();
 if(i.error){msg("Data usaha belum tersimpan: "+i.error.message);return;}
-BID=i.data.id;
-}else{BID=c.data[0].id;}
+b={id:i.data.id,business_name:nu,owner_name:no};
+}
+BID=b.id;
+$("dN").textContent=b.business_name||"Usaha saya";
+$("dO").textContent=staf?"Masuk sebagai karyawan":"Pemilik: "+(b.owner_name||"");
+$("nP").style.display=staf?"none":"";
+var nl=$("nL");if(nl){nl.style.display=staf?"none":"";}
 $("pesan").style.display="none";
 await muat();
 }catch(x){msg("Masalah: "+x.message);}
@@ -166,5 +173,6 @@ if(r.data&&r.data.session){dashboard(r.data.session.user);}
 <script src="produk.js"></script>
 <script src="pin.js"></script>
 <script src="riwayat.js"></script>
+<script src="staf.js"></script>
 </body>
 </html>
