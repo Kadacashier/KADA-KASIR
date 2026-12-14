@@ -25,16 +25,21 @@ if(!ada){d.textContent="Kosong.";}
 $("jsTotal").textContent="Total: Rp "+total();
 }
 async function muatBarang(){
-var r=await db.from("products").select("id,item_name,selling_price,stock_quantity").eq("business_id",BID).eq("is_active",true).order("created_at",{ascending:false});
+var r=await db.from("products").select("id,item_name,selling_price,stock_quantity,unit_name,min_stock").eq("business_id",BID).eq("is_active",true).order("created_at",{ascending:false});
 if(r.error){msg("Barang belum terbaca: "+r.error.message);return;}
 PR=r.data;
 var d=$("jsBarang");d.textContent="";
 if(!PR.length){d.textContent="Belum ada produk.";return;}
 PR.forEach(function(x){
+var sat=x.unit_name||"pcs";
+var tipis=x.stock_quantity<=x.min_stock;
 var q=document.createElement("div");q.className="item";
-q.textContent=x.item_name+" - Rp "+x.selling_price+" (stok "+x.stock_quantity+") ";
+q.textContent=x.item_name+" - Rp "+x.selling_price+" (stok "+x.stock_quantity+" "+sat+")"+(tipis?" - HAMPIR HABIS":"")+" ";
+if(tipis){q.style.color="#991b1b";q.style.fontWeight="bold";}
 var b=document.createElement("button");b.type="button";b.style.width="auto";b.style.margin="0 0 0 8px";b.style.padding="6px 12px";b.textContent="+";
+if(x.stock_quantity<=0){b.disabled=true;b.className="abu";b.textContent="Habis";}
 b.onclick=function(){
+if((KER[x.id]||0)>=x.stock_quantity){ingat("Stok "+x.item_name+" tidak cukup. Kabari pemilik ya.");return;}
 KER[x.id]=(KER[x.id]||0)+1;gambarKer();
 ingat(kataHari(["Sudah sebut ulang pesanannya ke pembeli?","Coba cek lagi pesanannya ya, biar tidak keliru.","Ulangi pesanan ke pembeli, supaya sama-sama yakin.","Pelan-pelan saja, pastikan pesanannya sudah benar."]));
 };
@@ -53,7 +58,7 @@ await tanya("Cek uangnya dulu ya. Total Rp "+tot+", uang pembeli Rp "+uang+". Ua
 var baris=[];
 PR.forEach(function(x){
 var n=KER[x.id];if(!n){return;}
-baris.push({product_id:x.id,item_name_snapshot:x.item_name,unit_name_snapshot:"pcs",quantity:n,unit_price:x.selling_price,line_total:n*x.selling_price});
+baris.push({product_id:x.id,item_name_snapshot:x.item_name,unit_name_snapshot:x.unit_name||"pcs",quantity:n,unit_price:x.selling_price,line_total:n*x.selling_price});
 });
 var u=await db.auth.getUser();
 var s=await db.from("sales").insert({business_id:BID,register_session_id:window.SID,cashier_user_id:u.data.user.id,receipt_number:"S"+Date.now(),status:"completed",subtotal:tot,total_amount:tot}).select("id").single();
