@@ -57,5 +57,21 @@ $("stN").value="";$("stE").value="";
 msg("Karyawan ditambahkan. Minta dia mendaftar dengan email itu.",true);
 await muatStaf();
 };
-var t=setInterval(function(){if(BID){clearInterval(t);muatStaf();}},500);
+var KATA=["Tetap ramah pada setiap pelanggan ya, ","Senyum itu murah tapi berharga, ","Pelan-pelan dan teliti, pasti lancar, ","Terima kasih sudah bekerja sungguh-sungguh, ","Fokus dan ramah, pelanggan pasti senang, "];
+async function sapa(){
+var r=await db.rpc("nama_karyawan");
+if(r.error||!r.data){return;}
+var nama=r.data;
+$("dO").textContent="Selamat bekerja, "+nama;
+var cat=document.createElement("div");
+cat.style.cssText="font-size:13px;color:#78350f;margin:-8px 0 12px";
+$("dO").parentNode.insertBefore(cat,$("dO").nextSibling);
+function ganti(){
+var i=Math.floor(Date.now()/300000)%KATA.length;
+cat.textContent=KATA[i]+nama+".";
+}
+ganti();
+setInterval(ganti,30000);
+}
+var t=setInterval(function(){if(BID){clearInterval(t);muatStaf();sapa();}},500);
 })();
