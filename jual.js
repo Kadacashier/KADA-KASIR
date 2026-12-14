@@ -1,29 +1,9 @@
 (function(){
-var KER={},PR=[],dipulih=false;
+var KER={},PR=[];
 function $(i){return document.getElementById(i);}
 var box=document.createElement("div");
 box.innerHTML='<h3>Jual</h3><div id="jsBarang">Buka kasir dulu.</div><h3>Keranjang</h3><div id="jsKer">Kosong.</div><div id="jsTotal" style="font-size:20px;font-weight:bold;margin-top:12px">Total: Rp 0</div><label>Uang dari pembeli (angka)</label><input id="jsUang" type="number" inputmode="numeric"><button id="jsBayar" type="button">SIMPAN PENJUALAN</button>';
 $("slotKasir").appendChild(box);
-function simpan(){
-try{localStorage.setItem("kada_ker_"+BID,JSON.stringify(KER));}catch(e){}
-}
-function pulihkan(){
-if(dipulih){return;}
-dipulih=true;
-try{
-var s=localStorage.getItem("kada_ker_"+BID);
-if(!s){return;}
-var o=JSON.parse(s),ada=false;
-PR.forEach(function(x){
-var n=parseInt(o[x.id]);
-if(n>0){
-var m=Math.min(n,x.stock_quantity);
-if(m>0){KER[x.id]=m;ada=true;}
-}
-});
-if(ada){gambarKer();ingat("Keranjang sebelumnya sudah dipulihkan.");}
-}catch(e){}
-}
 function total(){
 var t=0;
 PR.forEach(function(x){if(KER[x.id]){t+=KER[x.id]*x.selling_price;}});
@@ -43,7 +23,6 @@ q.appendChild(b);d.appendChild(q);
 });
 if(!ada){d.textContent="Kosong.";}
 $("jsTotal").textContent="Total: Rp "+total();
-simpan();
 }
 async function muatBarang(){
 var r=await db.from("products").select("id,item_name,selling_price,stock_quantity,unit_name,min_stock").eq("business_id",BID).eq("is_active",true).order("created_at",{ascending:false});
@@ -66,7 +45,6 @@ ingat(kataHari(["Sudah sebut ulang pesanannya ke pembeli?","Coba cek lagi pesana
 };
 q.appendChild(b);d.appendChild(q);
 });
-pulihkan();
 }
 $("jsBayar").onclick=async function(){
 if(!window.SID){msg("Buka kasir dulu.");return;}
@@ -92,4 +70,11 @@ var i=await db.from("sale_items").insert(baris);
 if(i.error){msg("Penjualan tersimpan, tapi isinya gagal: "+i.error.message);return;}
 KER={};$("jsUang").value="";gambarKer();
 msg("Penjualan tersimpan. Total Rp "+tot+", kembalian Rp "+kembali,true);
-if(window.struk){window.struk({nomor:nomor,item:ringkas,total:tot,uang:uang,kembali:kembal
+if(window.struk){window.struk({nomor:nomor,item:ringkas,total:tot,uang:uang,kembali:kembali});}
+await muatBarang();
+};
+var t=setInterval(function(){if(BID){clearInterval(t);muatBarang();}},500);
+var sc=document.createElement("script");
+sc.src="struk.js";
+document.body.appendChild(sc);
+})();
