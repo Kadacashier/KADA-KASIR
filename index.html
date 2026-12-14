@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KADA POS</title>
 <style>
-body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:16px}
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;padding:16px 16px 90px}
 .box{max-width:420px;margin:24px auto;background:#fff;padding:24px;border-radius:12px}
 h1{margin:0;color:#b45309}
 label{display:block;margin:12px 0 4px;font-weight:bold}
@@ -17,9 +17,18 @@ button.abu{background:#e5e7eb;color:#111}
 .ok{background:#dcfce7;color:#166534}
 .hide{display:none}
 .item{padding:10px 0;border-bottom:1px solid #eee}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid #ddd}
+#nav button{flex:1;margin:0;border-radius:0;background:#fff;color:#555;padding:16px 4px;font-size:15px}
+#nav button.on{color:#b45309;border-top:3px solid #b45309}
+#ingat{position:fixed;top:0;left:0;right:0;display:none;background:#fef3c7;color:#78350f;padding:14px;text-align:center;font-size:16px;z-index:9;border-bottom:2px solid #f59e0b}
+#ty{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:10;padding:24px}
+#tyIsi{background:#fff;border-radius:12px;padding:24px;max-width:360px;text-align:center}
+#tyT{font-size:18px;line-height:1.5}
 </style>
 </head>
 <body>
+<div id="ingat"></div>
+<div id="ty"><div id="tyIsi"><div id="tyT"></div><button id="tyB" type="button">OK</button></div></div>
 <div class="box">
 <h1>KADA POS</h1>
 <div id="auth">
@@ -41,6 +50,8 @@ button.abu{background:#e5e7eb;color:#111}
 <div id="dash" class="hide">
 <h2 id="dN"></h2>
 <p id="dO"></p>
+<div id="hK"><div id="slotKasir"></div></div>
+<div id="hP" class="hide">
 <h3>Tambah produk</h3>
 <label>Nama barang</label><input id="pN">
 <label>Harga jual (angka)</label><input id="pH" type="number" inputmode="numeric">
@@ -48,7 +59,12 @@ button.abu{background:#e5e7eb;color:#111}
 <button id="bP" type="button">TAMBAH PRODUK</button>
 <h3>Daftar produk</h3>
 <div id="daftar"></div>
-<button class="abu" id="bK" type="button">KELUAR</button>
+</div>
+<div id="nav">
+<button id="nK" class="on" type="button">Kasir</button>
+<button id="nP" type="button">Produk</button>
+<button id="bK" type="button">Keluar</button>
+</div>
 </div>
 <div id="pesan"></div>
 </div>
@@ -61,7 +77,10 @@ var db=window.supabase.createClient(URLS,KEY);
 var BID=null;
 function $(i){return document.getElementById(i);}
 function msg(t,ok){var p=$("pesan");p.textContent=t;p.className=ok?"ok":"err";p.style.display="block";}
+function ingat(t){var e=$("ingat");e.textContent=t;e.style.display="block";clearTimeout(window.tIngat);window.tIngat=setTimeout(function(){e.style.display="none";},8000);}
+function tanya(t,tb){return new Promise(function(ok){$("tyT").textContent=t;$("tyB").textContent=tb||"OK";$("ty").style.display="flex";$("tyB").onclick=function(){$("ty").style.display="none";ok();};});}
 function tab(n){$("pesan").style.display="none";$("fD").className=n=="d"?"":"hide";$("fM").className=n=="m"?"":"hide";}
+function hal(n){$("hK").className=n=="k"?"":"hide";$("hP").className=n=="p"?"":"hide";$("nK").className=n=="k"?"on":"";$("nP").className=n=="p"?"on":"";}
 async function daftar(){
 var u=$("dU").value.trim(),p=$("dP").value.trim(),e=$("dE").value.trim(),s=$("dS").value;
 if(!u||!p||!e||!s){msg("Semua kolom harus diisi.");return;}
@@ -91,6 +110,7 @@ var m=user.user_metadata||{};
 var u=m.business_name||"Usaha saya",p=m.owner_name||"";
 $("auth").className="hide";$("dash").className="";
 $("dN").textContent=u;$("dO").textContent="Pemilik: "+p;
+hal("k");
 try{
 var c=await db.from("businesses").select("id").eq("created_by",user.id).limit(1);
 if(c.error){msg("Data usaha belum terbaca: "+c.error.message);return;}
@@ -135,11 +155,11 @@ $("bD").onclick=daftar;
 $("bM").onclick=masuk;
 $("bP").onclick=tambah;
 $("bK").onclick=keluar;
+$("nK").onclick=function(){hal("k");};
+$("nP").onclick=function(){hal("p");};
 db.auth.getSession().then(function(r){
 if(r.data&&r.data.session){dashboard(r.data.session.user);}
 });
 </script>
-<script src="kasir.js"></script>
-<script src="jual.js"></script>
 </body>
 </html>
