@@ -55,20 +55,26 @@ if(isNaN(uang)||uang<tot){msg("Isi uang dari pembeli, minimal sama dengan total 
 await tanya("Sebutkan ulang pesanan ke pembeli, lalu sebutkan jumlah uang dari pembeli: Rp "+uang+".","Sudah disebutkan");
 var kembali=uang-tot;
 await tanya("Cek uangnya dulu ya. Total Rp "+tot+", uang pembeli Rp "+uang+". Uang kembaliannya Rp "+kembali+".","Uang sudah dicek");
-var baris=[];
+var baris=[],ringkas=[];
 PR.forEach(function(x){
 var n=KER[x.id];if(!n){return;}
 baris.push({product_id:x.id,item_name_snapshot:x.item_name,unit_name_snapshot:x.unit_name||"pcs",quantity:n,unit_price:x.selling_price,line_total:n*x.selling_price});
+ringkas.push({nama:x.item_name,qty:n,harga:x.selling_price,sat:x.unit_name||"pcs"});
 });
+var nomor="S"+Date.now();
 var u=await db.auth.getUser();
-var s=await db.from("sales").insert({business_id:BID,register_session_id:window.SID,cashier_user_id:u.data.user.id,receipt_number:"S"+Date.now(),status:"completed",subtotal:tot,total_amount:tot}).select("id").single();
+var s=await db.from("sales").insert({business_id:BID,register_session_id:window.SID,cashier_user_id:u.data.user.id,receipt_number:nomor,status:"completed",subtotal:tot,total_amount:tot}).select("id").single();
 if(s.error){msg("Gagal simpan penjualan: "+s.error.message);return;}
 baris.forEach(function(b){b.sale_id=s.data.id;});
 var i=await db.from("sale_items").insert(baris);
 if(i.error){msg("Penjualan tersimpan, tapi isinya gagal: "+i.error.message);return;}
 KER={};$("jsUang").value="";gambarKer();
 msg("Penjualan tersimpan. Total Rp "+tot+", kembalian Rp "+kembali,true);
+if(window.struk){window.struk({nomor:nomor,item:ringkas,total:tot,uang:uang,kembali:kembali});}
 await muatBarang();
 };
 var t=setInterval(function(){if(BID){clearInterval(t);muatBarang();}},500);
+var sc=document.createElement("script");
+sc.src="struk.js";
+document.body.appendChild(sc);
 })();
