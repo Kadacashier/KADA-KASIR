@@ -20,7 +20,8 @@ gambar();
 $("ksBtnBuka").onclick=async function(){
 var a=parseInt($("ksUang").value);
 if(isNaN(a)){a=0;}
-await tanya("Berdoa dulu sebelum bekerja ya. Semoga sehat selalu dan pekerjaan hari ini lancar. Aamiin.","Sudah berdoa, buka kasir");
+await tanya("Berdoa dulu sebelum bekerja ya. Semoga sehat selalu dan pekerjaan hari ini lancar. Aamiin.","Sudah berdoa");
+await tanya("Kejujuran adalah modal usaha kita. Catat semua penjualan dan jangan membatalkan barang tanpa izin pemilik. Semua selisih akan terlihat saat stok dihitung. Kalau melihat hal yang mencurigakan, segera lapor ke pemilik.","Saya mengerti, buka kasir");
 var u=await db.auth.getUser();
 var r=await db.from("register_sessions").insert({business_id:BID,cashier_user_id:u.data.user.id,opening_cash:a,status:"open"}).select("id").single();
 if(r.error){msg("Gagal buka kasir: "+r.error.message);return;}
