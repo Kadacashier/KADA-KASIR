@@ -12,22 +12,27 @@ return b;
 }
 window.muat=async function(){
 var d=$("daftar");
-var r=await db.from("products").select("id,item_name,selling_price,stock_quantity").eq("business_id",BID).eq("is_active",true).order("created_at",{ascending:false});
+var r=await db.from("products").select("id,item_name,selling_price,stock_quantity,unit_name,min_stock").eq("business_id",BID).eq("is_active",true).order("created_at",{ascending:false});
 if(r.error){msg("Produk belum terbaca: "+r.error.message);return;}
 d.textContent="";
 if(!r.data.length){d.textContent="Belum ada produk.";return;}
 r.data.forEach(function(x){
+var sat=x.unit_name||"pcs";
 var q=document.createElement("div");q.className="item";
 var t=document.createElement("div");
-t.textContent=x.item_name+" - Rp "+x.selling_price+" - stok "+x.stock_quantity;
+var tipis=x.stock_quantity<=x.min_stock;
+t.textContent=x.item_name+" - Rp "+x.selling_price+" - stok "+x.stock_quantity+" "+sat+" (batas "+x.min_stock+")"+(tipis?" - STOK HAMPIR HABIS":"");
+if(tipis){t.style.color="#991b1b";t.style.fontWeight="bold";}
 var bu=tombol("Ubah",true);
 bu.onclick=async function(){
 var n=prompt("Nama barang:",x.item_name);if(n===null){return;}
 var h=prompt("Harga jual (angka):",x.selling_price);if(h===null){return;}
 var s=prompt("Stok (angka):",x.stock_quantity);if(s===null){return;}
-n=n.trim();h=parseInt(h);s=parseInt(s);
-if(!n||isNaN(h)||isNaN(s)){msg("Isi nama, harga, dan stok dengan benar.");return;}
-var u=await db.from("products").update({item_name:n,selling_price:h,stock_quantity:s}).eq("id",x.id);
+var st=prompt("Satuan (pcs, gram, pack, gelas, botol):",sat);if(st===null){return;}
+var m=prompt("Batas minimum stok (angka):",x.min_stock);if(m===null){return;}
+n=n.trim();st=st.trim();h=parseInt(h);s=parseInt(s);m=parseInt(m);
+if(!n||!st||isNaN(h)||isNaN(s)||isNaN(m)){msg("Isi semua dengan benar.");return;}
+var u=await db.from("products").update({item_name:n,selling_price:h,stock_quantity:s,unit_name:st,min_stock:m}).eq("id",x.id);
 if(u.error){msg("Gagal ubah produk: "+u.error.message);return;}
 msg("Produk diubah. Muat ulang halaman supaya daftar di Kasir ikut berubah.",true);
 await window.muat();
