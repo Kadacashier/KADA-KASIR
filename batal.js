@@ -36,4 +36,26 @@ if(b.onclick){b.onclick.call(b);}
 sibuk=false;
 }
 },true);
+var box=null;
+async function muatLog(){
+var h=$("hLap");
+if(!h||!BID){return;}
+if(!box){
+box=document.createElement("div");
+box.innerHTML="<h3>Catatan pembatalan</h3><div id='blDaftar'>Memuat...</div>";
+h.appendChild(box);
+}
+var d=$("blDaftar");
+var r=await db.from("cancel_log").select("nama,item_name,created_at").eq("business_id",BID).order("created_at",{ascending:false}).limit(20);
+if(r.error){d.textContent="Belum terbaca: "+r.error.message;return;}
+d.textContent="";
+if(!r.data.length){d.textContent="Belum ada pembatalan.";return;}
+r.data.forEach(function(x){
+var q=document.createElement("div");q.className="item";
+var w=new Date(x.created_at);
+q.textContent=w.toLocaleDateString("id-ID")+" "+w.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+" - "+(x.nama||"-")+" mengurangi "+(x.item_name||"-");
+d.appendChild(q);
+});
+}
+var t=setInterval(function(){if(BID&&$("hLap")&&$("nL")){clearInterval(t);muatLog();$("nL").addEventListener("click",function(){setTimeout(muatLog,1500);});}},500);
 })();
