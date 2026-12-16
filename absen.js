@@ -2,6 +2,7 @@
 function $(i){return document.getElementById(i);}
 function n(v){var x=parseFloat(String(v).replace(",","."));return isNaN(x)?0:x;}
 function rp(v){return "Rp "+Number(v).toLocaleString("id-ID");}
+var sc=document.createElement("script");sc.src="ttd.js";document.body.appendChild(sc);
 var ov=document.createElement("div");
 ov.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;display:none;z-index:13;overflow:auto;padding:16px";
 ov.innerHTML='<div style="max-width:420px;margin:0 auto"><h3>Closing kasir</h3><div id="clIsi"></div><button id="clOk" type="button">SIMPAN CLOSING</button><button class="abu" id="clBatal" type="button">BATAL</button></div>';
@@ -30,6 +31,10 @@ async function simpan(){
 var sid=window.SID;
 for(var k=0;k<rows.length;k++){if($("clS"+k).value.trim()===""){alert("Isi stok fisik "+rows[k].item_name+" (isi 0 kalau habis).");return;}}
 if($("clU").value.trim()===""){alert("Isi total uang kasir.");return;}
+var tt=window.ttdAmbil?window.ttdAmbil():{k:null,s:null,nama:""};
+if(!tt.k){alert("Kasir belum tanda tangan.");return;}
+if(!tt.nama){alert("Isi nama staf pemeriksa.");return;}
+if(!tt.s){alert("Staf pemeriksa belum tanda tangan.");return;}
 if(!confirm("Simpan closing dan tutup kasir?")){return;}
 $("clOk").disabled=true;
 var s=await db.from("sales").select("id,total_amount").eq("register_session_id",sid).eq("status","completed");
@@ -54,7 +59,7 @@ var sel=pend-sisa;
 var nm=await db.rpc("nama_karyawan");
 var kasir=nm.data;
 if(!kasir){var us=await db.auth.getUser();kasir=(us.data.user.user_metadata||{}).owner_name||"Pemilik";}
-var r=await db.from("closing_reports").insert({business_id:BID,register_session_id:sid,cashier_name:kasir,total_sales:tot,qris:qr,grabfood:gr,gofood:gf,transfer:tf,belanja:bl,cash_counted:un}).select("id").single();
+var r=await db.from("closing_reports").insert({business_id:BID,register_session_id:sid,cashier_name:kasir,total_sales:tot,qris:qr,grabfood:gr,gofood:gf,transfer:tf,belanja:bl,cash_counted:un,sig_kasir:tt.k,sig_staf:tt.s,staf_nama:tt.nama}).select("id").single();
 if(r.error){alert("Gagal simpan laporan: "+r.error.message);$("clOk").disabled=false;return;}
 var items=rows.map(function(x,k){var ad=n($("clA"+k).value),ph=n($("clS"+k).value),sd=sold[x.id]||0,ex=Number(x.stock_quantity)+ad;return {report_id:r.data.id,product_id:x.id,item_name:x.item_name,opening:Number(x.stock_quantity)+sd,added:ad,sold:sd,expected:ex,physical:ph,diff:ph-ex};});
 var ii=await db.from("closing_items").insert(items);
