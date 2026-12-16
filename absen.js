@@ -15,11 +15,13 @@ var p=await db.from("products").select("id,item_name,stock_quantity,unit_name").
 if(p.error){msg("Produk belum terbaca: "+p.error.message);return;}
 rows=p.data;
 var d=$("clIsi");d.textContent="";
-judul(d,"1. Hitung stok fisik (isi 0 kalau habis)");
+judul(d,"1. Tambahan pusat (kosongkan kalau tidak ada)");
+rows.forEach(function(x,k){field(d,x.item_name+" ("+(x.unit_name||"pcs")+")","clA"+k);});
+judul(d,"2. Hitung stok fisik (isi 0 kalau habis)");
 rows.forEach(function(x,k){field(d,x.item_name+" ("+(x.unit_name||"pcs")+")","clS"+k);});
-judul(d,"2. Pembayaran lain dan belanja (Rp, kosongkan kalau tidak ada)");
+judul(d,"3. Pembayaran lain dan belanja (Rp, kosongkan kalau tidak ada)");
 field(d,"QRIS","clQ");field(d,"Transfer / Debit","clT");field(d,"GrabFood","clG");field(d,"GoFood","clF");field(d,"Belanja","clB");
-judul(d,"3. Hitung uang di laci");
+judul(d,"4. Hitung uang di laci");
 field(d,"Total uang kasir","clU");
 $("clOk").textContent="SIMPAN CLOSING";$("clOk").onclick=simpan;$("clBatal").style.display="";
 ov.style.display="block";
@@ -54,9 +56,14 @@ var kasir=nm.data;
 if(!kasir){var us=await db.auth.getUser();kasir=(us.data.user.user_metadata||{}).owner_name||"Pemilik";}
 var r=await db.from("closing_reports").insert({business_id:BID,register_session_id:sid,cashier_name:kasir,total_sales:tot,qris:qr,grabfood:gr,gofood:gf,transfer:tf,belanja:bl,cash_counted:un}).select("id").single();
 if(r.error){alert("Gagal simpan laporan: "+r.error.message);$("clOk").disabled=false;return;}
-var items=rows.map(function(x,k){var ex=Number(x.stock_quantity),ph=n($("clS"+k).value),sd=sold[x.id]||0;return {report_id:r.data.id,product_id:x.id,item_name:x.item_name,opening:ex+sd,added:0,sold:sd,expected:ex,physical:ph,diff:ph-ex};});
+var items=rows.map(function(x,k){var ad=n($("clA"+k).value),ph=n($("clS"+k).value),sd=sold[x.id]||0,ex=Number(x.stock_quantity)+ad;return {report_id:r.data.id,product_id:x.id,item_name:x.item_name,opening:Number(x.stock_quantity)+sd,added:ad,sold:sd,expected:ex,physical:ph,diff:ph-ex};});
 var ii=await db.from("closing_items").insert(items);
 if(ii.error){alert("Gagal simpan rincian: "+ii.error.message);$("clOk").disabled=false;return;}
+var gagal=0;
+for(var j=0;j<items.length;j++){
+var st=await db.rpc("set_stok",{pid:items[j].product_id,qty:items[j].physical});
+if(st.error||!st.data){gagal++;}
+}
 var c=await db.from("register_sessions").update({status:"closed",closed_at:new Date().toISOString()}).eq("id",sid);
 if(c.error){alert("Laporan tersimpan, tapi kasir gagal ditutup: "+c.error.message);}
 var d=$("clIsi");d.textContent="";
@@ -73,8 +80,9 @@ baris(d,"Selisih uang: "+(sel>0?"+":"")+rp(sel),sel<0?"#991b1b":(sel>0?"#166534"
 judul(d,"Selisih stok");
 items.forEach(function(x){
 var w=x.diff<0?"#991b1b":(x.diff>0?"#166534":null);
-baris(d,x.item_name+": sistem "+x.expected+", fisik "+x.physical+", selisih "+(x.diff>0?"+":"")+x.diff,w,x.diff!==0);
+baris(d,x.item_name+": sistem "+x.expected+" (tambahan "+x.added+"), fisik "+x.physical+", selisih "+(x.diff>0?"+":"")+x.diff,w,x.diff!==0);
 });
+baris(d,gagal?("Stok gagal disesuaikan untuk "+gagal+" barang."):"Stok di aplikasi sudah disesuaikan dengan stok fisik.",gagal?"#991b1b":"#166534",true);
 $("clBatal").style.display="none";
 $("clOk").textContent="SELESAI";$("clOk").disabled=false;
 $("clOk").onclick=function(){location.reload();};
