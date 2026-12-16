@@ -27,6 +27,14 @@ d.textContent=t;
 if(tebal){d.style.fontWeight="bold";d.style.fontSize="15px";}
 p.appendChild(d);
 }
+function sel(tr,judul,gbr,nama){
+var td=document.createElement("td");
+td.style.cssText="height:90px;vertical-align:bottom;text-align:center";
+var a=document.createElement("div");a.textContent=judul;td.appendChild(a);
+if(gbr){var im=document.createElement("img");im.src=gbr;im.style.cssText="max-width:100%;height:60px";td.appendChild(im);}
+var b=document.createElement("div");b.textContent=nama||"";td.appendChild(b);
+tr.appendChild(td);
+}
 async function tampil(r){
 var m=await db.from("register_sessions").select("opening_cash").eq("id",r.register_session_id).limit(1);
 var modal=m.data&&m.data.length?Number(m.data[0].opening_cash):0;
@@ -37,7 +45,7 @@ var tunai=tot-qr-tf;
 var dariT=Math.min(bl,Math.max(tunai,0));
 var sisa=Math.max(tunai,0)-dariT;
 var pend=un-modal;
-var sel=pend-sisa;
+var sl=pend-sisa;
 var d=$("plIsi");d.textContent="";
 teks(d,"LAPORAN HARIAN - "+($("dN").textContent||""),true);
 teks(d,"Tanggal: "+tgl(r.closed_at)+"   Kasir: "+(r.cashier_name||"-"));
@@ -57,10 +65,13 @@ tabel(d,[
 ["Sisa tunai",rp(sisa)],
 ["Total uang kasir",rp(un)],
 ["Total pendapatan kasir",rp(pend)],
-["Selisih uang",(sel>0?"+":"")+rp(sel)]
+["Selisih uang",(sl>0?"+":"")+rp(sl)]
 ],false);
 var tt=document.createElement("table");
-tt.innerHTML="<tr><td style='height:70px;vertical-align:bottom;text-align:center'>Kasir</td><td style='height:70px;vertical-align:bottom;text-align:center'>Staf pemeriksa</td></tr>";
+var tr=document.createElement("tr");
+sel(tr,"Kasir",r.sig_kasir,r.cashier_name);
+sel(tr,"Staf pemeriksa",r.sig_staf,r.staf_nama);
+tt.appendChild(tr);
 d.appendChild(tt);
 teks(d,"Kami menyatakan data di atas sesuai dengan stok dan uang fisik.");
 ov.style.display="block";
