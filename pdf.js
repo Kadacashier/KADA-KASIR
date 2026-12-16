@@ -1,0 +1,90 @@
+(function(){
+function $(i){return document.getElementById(i);}
+function rp(v){return "Rp "+Number(v).toLocaleString("id-ID");}
+function tgl(s){return new Date(s).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});}
+var ov=document.createElement("div");
+ov.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;display:none;z-index:14;overflow:auto;padding:12px";
+ov.innerHTML='<div id="plIsi" style="font-size:12px"></div><button id="plCetak" type="button">CETAK / SIMPAN PDF</button><button class="abu" id="plTutup" type="button">TUTUP</button>';
+document.body.appendChild(ov);
+var st=document.createElement("style");
+st.textContent="@media print{body *{visibility:hidden}#plIsi,#plIsi *{visibility:visible}#plIsi{position:absolute;left:0;top:0;width:100%}}#plIsi table{width:100%;border-collapse:collapse;margin:8px 0}#plIsi td,#plIsi th{border:1px solid #444;padding:3px 4px;text-align:right}#plIsi td:first-child,#plIsi th:first-child{text-align:left}#plIsi th{background:#1f4e3d;color:#fff}";
+document.head.appendChild(st);
+function tabel(p,rows,head){
+var t=document.createElement("table");
+rows.forEach(function(r,k){
+var tr=document.createElement("tr");
+r.forEach(function(c){
+var td=document.createElement(k===0&&head?"th":"td");
+td.textContent=c;tr.appendChild(td);
+});
+t.appendChild(tr);
+});
+p.appendChild(t);
+}
+function teks(p,t,tebal){
+var d=document.createElement("div");
+d.textContent=t;
+if(tebal){d.style.fontWeight="bold";d.style.fontSize="15px";}
+p.appendChild(d);
+}
+async function tampil(r){
+var m=await db.from("register_sessions").select("opening_cash").eq("id",r.register_session_id).limit(1);
+var modal=m.data&&m.data.length?Number(m.data[0].opening_cash):0;
+var it=await db.from("closing_items").select("item_name,opening,added,sold,expected,physical,diff").eq("report_id",r.id).order("item_name");
+if(it.error){msg("Rincian belum terbaca: "+it.error.message);return;}
+var tot=Number(r.total_sales),qr=Number(r.qris),tf=Number(r.transfer),gr=Number(r.grabfood),gf=Number(r.gofood),bl=Number(r.belanja),un=Number(r.cash_counted);
+var tunai=tot-qr-tf;
+var dariT=Math.min(bl,Math.max(tunai,0));
+var sisa=Math.max(tunai,0)-dariT;
+var pend=un-modal;
+var sel=pend-sisa;
+var d=$("plIsi");d.textContent="";
+teks(d,"LAPORAN HARIAN - "+($("dN").textContent||""),true);
+teks(d,"Tanggal: "+tgl(r.closed_at)+"   Kasir: "+(r.cashier_name||"-"));
+var b=[["Menu","Stok Awal","Tambahan","Total","Terjual","Sisa Fisik","Selisih"]];
+it.data.forEach(function(x){
+var df=Number(x.diff);
+b.push([x.item_name,Number(x.opening),Number(x.added),Number(x.opening)+Number(x.added),Number(x.sold),Number(x.physical),(df>0?"+":"")+df]);
+});
+tabel(d,b,true);
+tabel(d,[
+["Modal kasir",rp(modal)],
+["Total omset",rp(tot)],
+["Total omset + Grab + GoFood",rp(tot+gr+gf)],
+["QRIS",rp(qr)],["Transfer / Debit",rp(tf)],["GrabFood",rp(gr)],["GoFood",rp(gf)],
+["Pendapatan tunai",rp(tunai)],
+["Belanja",rp(bl)],
+["Sisa tunai",rp(sisa)],
+["Total uang kasir",rp(un)],
+["Total pendapatan kasir",rp(pend)],
+["Selisih uang",(sel>0?"+":"")+rp(sel)]
+],false);
+var tt=document.createElement("table");
+tt.innerHTML="<tr><td style='height:70px;vertical-align:bottom;text-align:center'>Kasir</td><td style='height:70px;vertical-align:bottom;text-align:center'>Staf pemeriksa</td></tr>";
+d.appendChild(tt);
+teks(d,"Kami menyatakan data di atas sesuai dengan stok dan uang fisik.");
+ov.style.display="block";
+}
+$("plCetak").onclick=function(){window.print();};
+$("plTutup").onclick=function(){ov.style.display="none";};
+async function daftar(){
+var h=$("hLap");
+var box=document.createElement("div");
+box.innerHTML="<h3>Laporan harian (PDF)</h3><div id='plDaftar'>Memuat...</div>";
+h.appendChild(box);
+var r=await db.from("closing_reports").select("*").eq("business_id",BID).order("closed_at",{ascending:false}).limit(10);
+var d=$("plDaftar");d.textContent="";
+if(r.error){d.textContent="Belum terbaca: "+r.error.message;return;}
+if(!r.data.length){d.textContent="Belum ada closing.";return;}
+r.data.forEach(function(x){
+var q=document.createElement("div");q.className="item";
+q.textContent=tgl(x.closed_at)+" - "+(x.cashier_name||"-")+" ";
+var bt=document.createElement("button");
+bt.type="button";bt.textContent="LIHAT";
+bt.style.width="auto";bt.style.margin="6px 0 0 0";bt.style.padding="6px 14px";
+bt.onclick=function(){tampil(x);};
+q.appendChild(bt);d.appendChild(q);
+});
+}
+var t=setInterval(function(){if(BID&&$("hLap")){clearInterval(t);daftar();}},500);
+})();
