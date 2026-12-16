@@ -5,19 +5,38 @@ function pad(p,judul,kode){
 var l=document.createElement("label");l.textContent=judul;p.appendChild(l);
 var c=document.createElement("canvas");
 c.width=320;c.height=130;
-c.style.cssText="width:100%;border:1px solid #999;border-radius:8px;touch-action:none;background:#fff";
+c.style.cssText="width:100%;border:1px solid #999;border-radius:8px;touch-action:none;background:#fff;display:block";
 p.appendChild(c);
 cv[kode]=c;
 var g=c.getContext("2d");
-g.lineWidth=2.5;g.lineCap="round";g.strokeStyle="#000";
+g.lineWidth=2.5;g.lineCap="round";g.lineJoin="round";g.strokeStyle="#000";
 var gambar=false;
-function xy(e){var r=c.getBoundingClientRect();return {x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};}
-c.addEventListener("pointerdown",function(e){gambar=true;var a=xy(e);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(a.x+0.1,a.y+0.1);g.stroke();ada[kode]=true;e.preventDefault();});
-c.addEventListener("pointermove",function(e){if(!gambar){return;}var a=xy(e);g.lineTo(a.x,a.y);g.stroke();e.preventDefault();});
-function selesai(){gambar=false;}
-c.addEventListener("pointerup",selesai);
-c.addEventListener("pointerleave",selesai);
-c.addEventListener("pointercancel",selesai);
+function xy(e){
+var t=(e.touches&&e.touches[0])?e.touches[0]:e;
+var r=c.getBoundingClientRect();
+return {x:(t.clientX-r.left)*c.width/r.width,y:(t.clientY-r.top)*c.height/r.height};
+}
+function mulai(e){
+gambar=true;
+var a=xy(e);
+g.beginPath();g.moveTo(a.x,a.y);g.lineTo(a.x+0.1,a.y+0.1);g.stroke();
+ada[kode]=true;
+e.preventDefault();
+}
+function gerak(e){
+if(!gambar){return;}
+var a=xy(e);
+g.lineTo(a.x,a.y);g.stroke();
+e.preventDefault();
+}
+function selesai(e){gambar=false;}
+c.addEventListener("touchstart",mulai,{passive:false});
+c.addEventListener("touchmove",gerak,{passive:false});
+c.addEventListener("touchend",selesai);
+c.addEventListener("touchcancel",selesai);
+c.addEventListener("mousedown",mulai);
+c.addEventListener("mousemove",gerak);
+window.addEventListener("mouseup",selesai);
 var b=document.createElement("button");
 b.type="button";b.className="abu";b.textContent="HAPUS TANDA TANGAN";
 b.style.cssText="width:auto;margin:6px 0 0 0;padding:6px 14px";
