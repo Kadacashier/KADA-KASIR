@@ -23,15 +23,17 @@ e.preventDefault();
 if(sibuk){return;}
 sibuk=true;
 try{
-if(!(await boleh())){msg("Pembatalan belum diizinkan pemilik.");return;}
+var bebas=await boleh();
 var q=b.parentNode;
 var t=q.firstChild?q.firstChild.textContent:"";
 var m=t.match(/^(.*) x \d+/);
 var nama=m?m[1]:"barang";
+if(!bebas){
 var pin=await minta();
 if(pin===null){return;}
 var k=await db.rpc("cek_pin_usaha",{bid:BID,pin_coba:pin});
 if(k.error||!k.data){msg("PIN salah. Barang tidak dikurangi.");return;}
+}
 var nm=await db.rpc("nama_karyawan");
 var siapa=nm.data;
 if(!siapa){var u=await db.auth.getUser();siapa=(u.data.user.user_metadata||{}).owner_name||"Pemilik";}
@@ -72,11 +74,11 @@ var c=document.createElement("input");
 c.type="checkbox";c.id="izinBatal";
 c.style.cssText="width:22px;height:22px;margin:0";
 var s=document.createElement("span");
-s.textContent="Izinkan pembatalan barang dengan PIN";
+s.textContent="Izinkan kru mengurangi barang tanpa PIN";
 l.appendChild(c);l.appendChild(s);
 var n=document.createElement("div");
 n.style.cssText="font-size:12px;color:#6b7280;margin-top:4px";
-n.textContent="Kalau dicentang, karyawan bisa mengurangi barang di keranjang dengan PIN pemilik. Kalau tidak, tombol - tidak bisa dipakai.";
+n.textContent="Kalau dicentang, kru bebas mengurangi pesanan pembeli tanpa PIN. Kalau tidak, tombol - meminta PIN pemilik. Semua pengurangan tetap tercatat.";
 w.appendChild(l);w.appendChild(n);
 hp.insertBefore(w,hp.firstChild);
 var r=await db.from("businesses").select("allow_cancel").eq("id",BID).limit(1);
@@ -84,7 +86,7 @@ if(!r.error&&r.data&&r.data.length){c.checked=r.data[0].allow_cancel===true;}
 c.onchange=async function(){
 var u=await db.from("businesses").update({allow_cancel:c.checked}).eq("id",BID);
 if(u.error){msg("Gagal menyimpan izin: "+u.error.message);c.checked=!c.checked;return;}
-msg(c.checked?"Pembatalan diizinkan dengan PIN.":"Pembatalan tidak diizinkan.",true);
+msg(c.checked?"Kru boleh mengurangi barang tanpa PIN.":"Pengurangan barang meminta PIN pemilik.",true);
 };
 }
 var t=setInterval(function(){if(BID&&$("hLap")&&$("nL")){clearInterval(t);muatLog();$("nL").addEventListener("click",function(){setTimeout(muatLog,1500);});}},500);
