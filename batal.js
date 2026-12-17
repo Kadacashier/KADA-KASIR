@@ -11,6 +11,10 @@ $("pnOk").onclick=function(){var v=$("pnI").value;ov.style.display="none";res(v)
 $("pnBatal").onclick=function(){ov.style.display="none";res(null);};
 });
 }
+async function boleh(){
+var r=await db.from("businesses").select("allow_cancel").eq("id",BID).limit(1);
+return !r.error&&r.data&&r.data.length&&r.data[0].allow_cancel===true;
+}
 document.addEventListener("click",async function(e){
 var b=e.target.closest?e.target.closest("#jsKer button"):null;
 if(!b){return;}
@@ -19,6 +23,7 @@ e.preventDefault();
 if(sibuk){return;}
 sibuk=true;
 try{
+if(!(await boleh())){msg("Pembatalan belum diizinkan pemilik.");return;}
 var q=b.parentNode;
 var t=q.firstChild?q.firstChild.textContent:"";
 var m=t.match(/^(.*) x \d+/);
@@ -57,5 +62,31 @@ q.textContent=w.toLocaleDateString("id-ID")+" "+w.toLocaleTimeString("id-ID",{ho
 d.appendChild(q);
 });
 }
+async function pasangCentang(){
+var hp=$("hP");
+var w=document.createElement("div");
+w.style.cssText="background:#fef3c7;padding:10px;border-radius:8px;margin-bottom:12px";
+var l=document.createElement("label");
+l.style.cssText="display:flex;align-items:center;gap:8px;margin:0;font-weight:bold";
+var c=document.createElement("input");
+c.type="checkbox";c.id="izinBatal";
+c.style.cssText="width:22px;height:22px;margin:0";
+var s=document.createElement("span");
+s.textContent="Izinkan pembatalan barang dengan PIN";
+l.appendChild(c);l.appendChild(s);
+var n=document.createElement("div");
+n.style.cssText="font-size:12px;color:#6b7280;margin-top:4px";
+n.textContent="Kalau dicentang, karyawan bisa mengurangi barang di keranjang dengan PIN pemilik. Kalau tidak, tombol - tidak bisa dipakai.";
+w.appendChild(l);w.appendChild(n);
+hp.insertBefore(w,hp.firstChild);
+var r=await db.from("businesses").select("allow_cancel").eq("id",BID).limit(1);
+if(!r.error&&r.data&&r.data.length){c.checked=r.data[0].allow_cancel===true;}
+c.onchange=async function(){
+var u=await db.from("businesses").update({allow_cancel:c.checked}).eq("id",BID);
+if(u.error){msg("Gagal menyimpan izin: "+u.error.message);c.checked=!c.checked;return;}
+msg(c.checked?"Pembatalan diizinkan dengan PIN.":"Pembatalan tidak diizinkan.",true);
+};
+}
 var t=setInterval(function(){if(BID&&$("hLap")&&$("nL")){clearInterval(t);muatLog();$("nL").addEventListener("click",function(){setTimeout(muatLog,1500);});}},500);
+var t2=setInterval(function(){if(BID&&$("hP")&&$("nL")){clearInterval(t2);if($("nP").style.display!=="none"){pasangCentang();}}},700);
 })();
