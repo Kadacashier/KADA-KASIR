@@ -27,16 +27,14 @@ t.textContent="["+kat+"] "+x.item_name+" - Rp "+x.selling_price+" - stok "+Numbe
 if(tipis){t.style.color="#991b1b";t.style.fontWeight="bold";}
 var bu=tombol("Ubah",true);
 bu.onclick=async function(){
-var n=prompt("Nama menu:",x.item_name);if(n===null){return;}
-var k=prompt("Kategori (contoh: Bebek, Ayam, Minuman, Pelengkap):",x.category_name||"");if(k===null){return;}
 var h=prompt("Harga jual (angka):",x.selling_price);if(h===null){return;}
 var s=prompt("Stok awal (boleh pecahan, contoh 0,5):",Number(x.stock_quantity));if(s===null){return;}
-var st=prompt("Satuan (pcs, gram, pack, gelas, botol):",sat);if(st===null){return;}
+var st=prompt("Jenis satuan (pcs, gram, pack, gelas, botol):",sat);if(st===null){return;}
 var m=prompt("Batas minimum stok (angka):",x.min_stock);if(m===null){return;}
-n=n.trim();k=k.trim();st=st.trim();h=parseInt(h);s=angka(s);m=angka(m);
-if(!n||!st||isNaN(h)||isNaN(s)||isNaN(m)){msg("Isi semua dengan benar.");return;}
-var u=await db.from("products").update({item_name:n,category_name:k||null,selling_price:h,stock_quantity:s,unit_name:st,min_stock:m}).eq("id",x.id);
-if(u.error){msg("Gagal ubah produk: "+u.error.message);return;}
+st=st.trim();h=parseInt(String(h).replace(/\D/g,""));s=angka(s);m=angka(m);
+if(!st||isNaN(h)||isNaN(s)||isNaN(m)){msg("Isi semua dengan benar.");return;}
+var u=await db.from("products").update({selling_price:h,stock_quantity:s,unit_name:st,min_stock:m}).eq("id",x.id);
+if(u.error){msg("Gagal ubah menu: "+u.error.message);return;}
 msg("Menu diubah. Muat ulang halaman supaya daftar di Kasir ikut berubah.",true);
 await window.muat();
 };
