@@ -7,7 +7,7 @@ ov.style.cssText="position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;d
 ov.innerHTML='<div id="plIsi" style="font-size:12px"></div><button id="plCetak" type="button">CETAK / SIMPAN PDF</button><button class="abu" id="plTutup" type="button">TUTUP</button>';
 document.body.appendChild(ov);
 var st=document.createElement("style");
-st.textContent="@media print{body *{visibility:hidden}#plIsi,#plIsi *{visibility:visible}#plIsi{position:absolute;left:0;top:0;width:100%}}#plIsi table{width:100%;border-collapse:collapse;margin:8px 0}#plIsi td,#plIsi th{border:1px solid #444;padding:3px 4px;text-align:right}#plIsi td:first-child,#plIsi th:first-child{text-align:left}#plIsi th{background:#1f4e3d;color:#fff}";
+st.textContent="@page{size:A4;margin:8mm}@media print{body *{visibility:hidden}#plIsi,#plIsi *{visibility:visible}#plIsi{position:absolute;left:0;top:0;width:700px;font-size:10px!important}#plIsi td,#plIsi th{padding:2px 3px!important}}#plIsi table{width:100%;border-collapse:collapse;margin:8px 0}#plIsi td,#plIsi th{border:1px solid #444;padding:3px 4px;text-align:right}#plIsi td:first-child,#plIsi th:first-child{text-align:left}#plIsi th{background:#1f4e3d;color:#fff}";
 document.head.appendChild(st);
 function tabel(p,rows,head){
 var t=document.createElement("table");
@@ -76,7 +76,18 @@ d.appendChild(tt);
 teks(d,"Kami menyatakan data di atas sesuai dengan stok dan uang fisik.");
 ov.style.display="block";
 }
-$("plCetak").onclick=function(){window.print();};
+$("plCetak").onclick=function(){
+var d=$("plIsi");
+d.style.width="700px";
+d.style.fontSize="10px";
+d.style.zoom="1";
+var h=d.scrollHeight;
+d.style.zoom=String(Math.min(1,1030/Math.max(h,1)));
+var pulih=function(){d.style.width="";d.style.fontSize="12px";d.style.zoom="";};
+window.addEventListener("afterprint",pulih,{once:true});
+setTimeout(pulih,8000);
+window.print();
+};
 $("plTutup").onclick=function(){ov.style.display="none";};
 async function daftar(){
 var h=$("hLap");
