@@ -25,11 +25,11 @@ if(!ada){d.textContent="Kosong.";}
 $("jsTotal").textContent="Total: Rp "+total();
 }
 async function muatBarang(){
-var r=await db.from("products").select("id,item_name,selling_price,stock_quantity,unit_name,min_stock").eq("business_id",BID).eq("is_active",true).order("created_at",{ascending:false});
+var r=await db.from("products").select("id,item_name,selling_price,stock_quantity,unit_name,min_stock,tampil").eq("business_id",BID).eq("is_active",true).order("created_at",{ascending:false});
 if(r.error){msg("Barang belum terbaca: "+r.error.message);return;}
-PR=r.data;
+PR=r.data.filter(function(x){return x.tampil!==false;});
 var d=$("jsBarang");d.textContent="";
-if(!PR.length){d.textContent="Belum ada produk.";return;}
+if(!PR.length){d.textContent="Belum ada menu yang ditampilkan.";return;}
 PR.forEach(function(x){
 var sat=x.unit_name||"pcs";
 var tipis=Number(x.stock_quantity)<=Number(x.min_stock);
