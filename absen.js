@@ -12,24 +12,23 @@ function judul(p,t){var h=document.createElement("h4");h.textContent=t;p.appendC
 function field(p,t,id){var l=document.createElement("label");l.textContent=t;var i=document.createElement("input");i.id=id;i.type="text";i.setAttribute("inputmode","decimal");p.appendChild(l);p.appendChild(i);}
 function baris(p,t,w,b){var q=document.createElement("div");q.className="item";q.textContent=t;if(w){q.style.color=w;}if(b){q.style.fontWeight="bold";}p.appendChild(q);}
 async function buka(){
-var p=await db.from("products").select("id,item_name,stock_quantity,unit_name").eq("business_id",BID).eq("is_active",true).order("item_name");
-if(p.error){msg("Produk belum terbaca: "+p.error.message);return;}
+var p=await db.from("bahan_baku").select("id,nama,satuan,stok").eq("business_id",BID).eq("aktif",true).order("nama");
+if(p.error){msg("Bahan baku belum terbaca: "+p.error.message);return;}
+if(!p.data.length){msg("Daftar bahan baku masih kosong. Minta pemilik mengisinya di menu Produk.");return;}
 rows=p.data;
 var d=$("clIsi");d.textContent="";
-judul(d,"1. Tambahan pusat (kosongkan kalau tidak ada)");
-rows.forEach(function(x,k){field(d,x.item_name+" ("+(x.unit_name||"pcs")+")","clA"+k);});
-judul(d,"2. Hitung stok fisik (isi 0 kalau habis)");
-rows.forEach(function(x,k){field(d,x.item_name+" ("+(x.unit_name||"pcs")+")","clS"+k);});
-judul(d,"3. Pembayaran lain dan belanja (Rp, kosongkan kalau tidak ada)");
+judul(d,"A. Hitung stok akhir bahan baku (isi 0 kalau habis)");
+rows.forEach(function(x,k){field(d,x.nama+" ("+x.satuan+")","clS"+k);});
+judul(d,"B. Pembayaran lain dan belanja (Rp, kosongkan kalau tidak ada)");
 field(d,"QRIS","clQ");field(d,"Transfer / Debit","clT");field(d,"GrabFood","clG");field(d,"GoFood","clF");field(d,"Belanja","clB");
-judul(d,"4. Hitung uang di laci");
+judul(d,"C. Hitung uang di laci");
 field(d,"Total uang kasir","clU");
-$("clOk").textContent="SIMPAN CLOSING";$("clOk").onclick=simpan;$("clBatal").style.display="";
+$("clOk").textContent="SIMPAN CLOSING";$("clOk").disabled=false;$("clOk").onclick=simpan;$("clBatal").style.display="";
 ov.style.display="block";
 }
 async function simpan(){
 var sid=window.SID;
-for(var k=0;k<rows.length;k++){if($("clS"+k).value.trim()===""){alert("Isi stok fisik "+rows[k].item_name+" (isi 0 kalau habis).");return;}}
+for(var k=0;k<rows.length;k++){if($("clS"+k).value.trim()===""){alert("Isi stok akhir "+rows[k].nama+" (isi 0 kalau habis).");return;}}
 if($("clU").value.trim()===""){alert("Isi total uang kasir.");return;}
 var tt=window.ttdAmbil?window.ttdAmbil():{k:null,s:null,nama:""};
 if(!tt.k){alert("Kasir belum tanda tangan.");return;}
@@ -46,6 +45,9 @@ var it=await db.from("sale_items").select("product_id,quantity").in("sale_id",id
 if(it.error){alert("Gagal: "+it.error.message);$("clOk").disabled=false;return;}
 it.data.forEach(function(x){sold[x.product_id]=(sold[x.product_id]||0)+Number(x.quantity);});
 }
+var tk=await db.from("takaran_menu").select("product_id,bahan_id,jumlah").eq("business_id",BID);
+var pakai={};
+if(!tk.error){tk.data.forEach(function(x){pakai[x.bahan_id]=(pakai[x.bahan_id]||0)+(sold[x.product_id]||0)*Number(x.jumlah);});}
 var rs=await db.from("register_sessions").select("opening_cash").eq("id",sid).single();
 var modal=rs.data?Number(rs.data.opening_cash):0;
 var qr=n($("clQ").value),tf=n($("clT").value),gr=n($("clG").value),gf=n($("clF").value),bl=n($("clB").value),un=n($("clU").value);
@@ -61,12 +63,15 @@ var kasir=nm.data;
 if(!kasir){var us=await db.auth.getUser();kasir=(us.data.user.user_metadata||{}).owner_name||"Pemilik";}
 var r=await db.from("closing_reports").insert({business_id:BID,register_session_id:sid,cashier_name:kasir,total_sales:tot,qris:qr,grabfood:gr,gofood:gf,transfer:tf,belanja:bl,cash_counted:un,sig_kasir:tt.k,sig_staf:tt.s,staf_nama:tt.nama}).select("id").single();
 if(r.error){alert("Gagal simpan laporan: "+r.error.message);$("clOk").disabled=false;return;}
-var items=rows.map(function(x,k){var ad=n($("clA"+k).value),ph=n($("clS"+k).value),sd=sold[x.id]||0,ex=Number(x.stock_quantity)+ad;return {report_id:r.data.id,product_id:x.id,item_name:x.item_name,opening:Number(x.stock_quantity)+sd,added:ad,sold:sd,expected:ex,physical:ph,diff:ph-ex};});
-var ii=await db.from("closing_items").insert(items);
-if(ii.error){alert("Gagal simpan rincian: "+ii.error.message);$("clOk").disabled=false;return;}
+var items=rows.map(function(x,k){
+var aw=Number(x.stok),ak=n($("clS"+k).value),th=aw-ak,tj=pakai[x.id]||0;
+return {report_id:r.data.id,bahan_id:x.id,nama:x.nama,satuan:x.satuan,awal:aw,tambahan:0,akhir:ak,terpakai_hitung:th,terpakai_jual:tj,selisih:th-tj};
+});
+var ii=await db.from("closing_bahan").insert(items);
+if(ii.error){alert("Gagal simpan rincian bahan: "+ii.error.message);$("clOk").disabled=false;return;}
 var gagal=0;
 for(var j=0;j<items.length;j++){
-var st=await db.rpc("set_stok",{pid:items[j].product_id,qty:items[j].physical});
+var st=await db.rpc("set_stok_bahan",{bid:items[j].bahan_id,qty:items[j].akhir});
 if(st.error||!st.data){gagal++;}
 }
 var c=await db.from("register_sessions").update({status:"closed",closed_at:new Date().toISOString()}).eq("id",sid);
@@ -82,12 +87,11 @@ baris(d,"Sisa tunai: "+rp(sisa),null,true);
 baris(d,"Total uang kasir: "+rp(un));
 baris(d,"Total pendapatan kasir: "+rp(pend));
 baris(d,"Selisih uang: "+(sel>0?"+":"")+rp(sel),sel<0?"#991b1b":(sel>0?"#166534":null),true);
-judul(d,"Selisih stok");
+judul(d,"Bahan baku");
 items.forEach(function(x){
-var w=x.diff<0?"#991b1b":(x.diff>0?"#166534":null);
-baris(d,x.item_name+": sistem "+x.expected+" (tambahan "+x.added+"), fisik "+x.physical+", selisih "+(x.diff>0?"+":"")+x.diff,w,x.diff!==0);
+baris(d,x.nama+": awal "+x.awal+", akhir "+x.akhir+", terpakai "+x.terpakai_hitung+" "+x.satuan+(x.terpakai_jual?(", menurut penjualan "+x.terpakai_jual):""),null,false);
 });
-baris(d,gagal?("Stok gagal disesuaikan untuk "+gagal+" barang."):"Stok di aplikasi sudah disesuaikan dengan stok fisik.",gagal?"#991b1b":"#166534",true);
+baris(d,gagal?("Stok gagal disesuaikan untuk "+gagal+" bahan."):"Stok bahan baku sudah disesuaikan dengan hitungan akhir.",gagal?"#991b1b":"#166534",true);
 $("clBatal").style.display="none";
 $("clOk").textContent="SELESAI";$("clOk").disabled=false;
 $("clOk").onclick=function(){location.reload();};
